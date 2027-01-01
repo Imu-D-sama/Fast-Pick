@@ -67,9 +67,9 @@ class FakeClient(RiotClient):
                 return {"Loadouts": [{"Loadout": {"Subject": puuid(i), "Items": {
                     w["id"].upper(): {"Sockets": {"3ad1b2b2-acdb-4524-852f-954a76ddae0a": {"Item": {"ID": "CHROMA"}}}}
                     for w in DATA["weapons"]}}} for i in range(self.deathmatch or 10)]}
-            if self.deathmatch:     # everyone is their own team. You aren't first in the list
+            if self.deathmatch:     # Riot really puts everyone on one team. You aren't first in the list
                 return {"MatchID": match_id, "Players": [
-                    {"Subject": puuid(i), "CharacterID": agents[i].upper(), "TeamID": puuid(i)}
+                    {"Subject": puuid(i), "CharacterID": agents[i].upper(), "TeamID": "Blue"}
                     for i in reversed(range(self.deathmatch))]}
             return {"MatchID": match_id, "Players": [
                 {"Subject": puuid(i), "CharacterID": agents[i].upper(), "TeamID": "Blue" if i < 5 else "Red"} for i in range(10)]}

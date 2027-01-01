@@ -10,7 +10,7 @@ from fastpick import gamedata, log, updater
 from fastpick.config import Config
 from fastpick.gamedata import GameData
 from fastpick.players import StatsLoader, current_players, match_loadouts
-from fastpick.riot import INGAME, PREGAME
+from fastpick.riot import INGAME, PREGAME, NotInPhase
 
 from fakes import FakeClient, game_data, puuid
 
@@ -274,3 +274,29 @@ def test_deathmatch_player_list_is_refreshed(monkeypatch):
     monkeypatch.setattr("fastpick.riot.NO_TEAMS_MAX_AGE", -1)
     assert len(load(loader, client)[0]) == 14
     assert client.count("/mmr/") == 2, "only the new players"
+
+
+def test_who_has_teams():
+    from fastpick.riot import without_teams
+
+    def match(red, blue, other=0):
+        return [{"TeamID": "Red"}] * red + [{"TeamID": "Blue"}] * blue + [{"TeamID": "x"}] * other
+    assert without_teams(match(0, 12)) and without_teams(match(0, 0, 12))
+    assert not any(without_teams(m) for m in (match(5, 5), match(1, 1), match(0, 1), match(0, 5), match(3, 0, 2)))
+
+
+def test_deleted_last_match_is_not_requested_again(monkeypatch):
+    client = FakeClient()
+    client.loop = INGAME
+    asked = []
+
+    def gone(match_id):
+        asked.append(match_id)
+        raise NotInPhase("Not found")
+    monkeypatch.setattr(client, "match_details", gone)
+    loader = StatsLoader(client)
+    _, stats = load(loader, client)
+    assert all(s.done and s.rank and s.kd is None for s in stats.values())
+    asked.clear()
+    load(loader, client)
+    assert not asked

@@ -303,7 +303,7 @@ class RiotClient:
     def core_match(self):
         match_id = self._core_match_id()
         match = self._once_per_match(match_id, f"/core-game/v1/matches/{match_id}")
-        self._no_teams = not any(p.get("TeamID") in ("Red", "Blue") for p in match.get("Players") or [])
+        self._no_teams = without_teams(match.get("Players") or [])
         return match
 
     def core_loadouts(self, match_id):
@@ -330,6 +330,12 @@ class RiotClient:
         if self._season is None:
             self._season = self.request("GET", "shared", "/content-service/v3/content").get("Seasons") or []
         return self._season
+
+
+def without_teams(players):
+    """In deathmatch Riot puts everyone on the blue team, which is more than a real team can have."""
+    teams = {p.get("TeamID") for p in players} & {"Red", "Blue"}
+    return not teams or (len(teams) == 1 and len(players) > 5)
 
 
 def _retry_after(response):

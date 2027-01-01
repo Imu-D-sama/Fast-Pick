@@ -180,6 +180,7 @@ def test_deathmatch_with_14_players(win):
     names = [table.item(i, 0).text() for i in range(14)]
     assert names[0] == "Player 0#EUW (you)" and len(set(names)) == 14 and "Hidden name" in names
     assert "Attacker" not in win._game.text() and "Defender" not in win._game.text()
+    assert all(table.item(i, 0).toolTip() == "" for i in range(14)), "nobody has a side"
     win.loadouts.button.click()
     until(lambda: win.loadouts.players.count() == 13 and win.loadouts.guns.count() == 20)
     assert sum("Hidden name" in win.loadouts.players.item(i).text() for i in range(13)) == 1

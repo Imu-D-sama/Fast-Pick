@@ -5,7 +5,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass, replace
 
-from .riot import INGAME, PREGAME, NotInPhase, RiotError
+from .riot import INGAME, PREGAME, NotInPhase, RiotError, without_teams
 
 log = logging.getLogger(__name__)
 
@@ -56,12 +56,13 @@ def current_players(client, loop):
     raw = [p for p in raw if not p.get("IsCoach")]
     if not raw:
         raise RiotError("No players found")
+    alone = loop == INGAME and without_teams(raw)
     try:
         names = client.names([p["Subject"] for p in raw])
     except RiotError as e:
         log.warning("Couldn't get names: %s", e)
         names = {}
-    players = [Player(p["Subject"], (p.get("CharacterID") or "").lower(), side_of(team_id or p.get("TeamID")),
+    players = [Player(p["Subject"], (p.get("CharacterID") or "").lower(), "" if alone else side_of(team_id or p.get("TeamID")),
                       names.get(p["Subject"], ""), p["Subject"] == client.puuid) for p in raw]
     # You, then your team. In deathmatch nobody has a side
     mine = next((p.side for p in players if p.is_me), "")
@@ -104,6 +105,8 @@ class StatsLoader:
                 try:
                     kd, headshots = self._last_match(last_match).get(player.puuid, (None, None))
                     stats = replace(stats, kd=kd, headshots=headshots)
+                except NotInPhase:
+                    log.info("A player's last match is no longer on Riot's servers")
                 except RiotError as e:
                     complete = False
                     log.warning("No last match for a player: %s", e)
