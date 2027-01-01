@@ -10,73 +10,70 @@ Get detailed player stats, lock your favorite agents per map, dodge unwanted mat
 - [Features](#features)
 - [Usage](#usage)
   - [Getting Started](#getting-started)
+  - [Instalocking](#instalocking)
   - [Player Stats](#player-stats)
   - [Getting Loadouts](#getting-loadouts)
-  - [Instalocking](#instalocking)
   - [Dodging and Side Check](#dodging-and-side-check)
+  - [Something Not Working?](#something-not-working)
+- [Running From Source](#running-from-source)
 - [Credits](#credits)
 - [Social](#social)
 - [Is It Bannable?](#is-it-bannable)
 
 ## Features
 
-- **Player Stats:** Access player stats and details directly within the game.
-- **Instalocking:** Automatically lock your preferred agents per map with ease.
-- **Match Dodging:** Quickly dodge matches if needed.
-- **Side Check:** Check which side you’ll be playing on during agent selection.
-- **Get Loadouts:** Will give you all the gun skins that every player has.
-- **Simple GUI:** User-friendly interface for easy navigation and operation.
+- **Instalocking:** Lock one agent, a different agent per map, or a random agent you own.
+- **Player Stats:** Rank, peak rank, win rate, K/D and headshots of everyone in the match.
+- **Get Loadouts:** See the gun skins every player has.
+- **Side Check:** Your side is shown as soon as agent select starts.
+- **Match Dodging:** Leave agent select with one click.
+- **Simple GUI:** Light and dark theme, and your region is found automatically.
 
 ## Usage
 
 ### Getting Started
 
-- [Here's a video tutorial :)](https://fast-pick.online/tut.mp4)
-
-1. **Select Your Region:**  
-   From the main menu, pick your region to start using the app.
-
-### Player Stats
-
-1. **How to Use:**
-   - Start a match.
-   - Click on "Get Stats With Names" in the app.
-   - Wait a moment for the app to gather all the data.
-   - A menu will appear showing all player stats.
-
-![Stats](https://i.imgur.com/wPE9Eny.png)
-
-### Getting Loadouts
-
-1. **How to Use:**
-
-   - Ensure you are in game and pass the agent select.
-   - Press the "Get Loudouts" Button.
-   - Wait till the program gets all the loadouts(May take a While).
-   - Note: You can reorder and remove skins in the config.json File !!
-
-![Loadouts](https://cdn.imgchest.com/files/l7lxcv96x97.png)
+Start VALORANT and open Fast Pick, in any order. The top right corner shows when it's connected.
 
 ### Instalocking
 
-1. **How to Use:**
+1. Choose **One agent**, **Agent per map** or **Random**, and pick your agents.
+2. Set the delay. 4 seconds or more is the safe choice.
+3. Press **Start**. It keeps working in every match until you press **Stop**.
 
-   - Choose your preferred agent (you can select based on the map or random for random agent).
-   - Press "Start" in the app.
-   - Enter a match in VALORANT.
-   - Your agent will be automatically locked. Remember to press "Stop" when done!
+Choose **Only select** if you want to lock in yourself.
+
+### Player Stats
+
+Open **Players** in agent select or during a match and press **Get player stats**.
+Double-click a player to copy the name. Names that Riot hides are shown as "Hidden name".
+
+### Getting Loadouts
+
+Open **Loadouts** once the match has started and press **Get loadouts**.
+You can reorder or leave out weapons in **Settings**.
 
 ### Dodging and Side Check
 
-1. **How to Use:**
+Your side is shown in the top right corner during agent select. **Dodge** is next to the Start button.
 
-   - Ensure you are in the agent select screen.
-   - Press the desired button to dodge or check sides.
+### Something Not Working?
+
+Open **Log**, press **Copy** and add it to your issue. Login tokens and player ids are left out of it.
+
+## Running From Source
+
+```bash
+pip install -r requirements.txt
+python main.py
+```
+
+To build the exe, also install `requirements-build.txt` and run `pyinstaller --noconfirm --clean Fast-Pick.spec`.
 
 ## Credits
 
 - **[valclient.py](https://github.com/colinhartigan/valclient.py):**  
-  A Python wrapper for VALORANT's client API, used for fetching in-game data seamlessly.
+  A Python wrapper for VALORANT's client API. Older versions used it, and the current client is based on what it documents.
 
 - **[VALORANT-API](https://valorant-api.com/):**  
   A comprehensive API providing in-game data for VALORANT, essential for displaying player stats and other features in the app.

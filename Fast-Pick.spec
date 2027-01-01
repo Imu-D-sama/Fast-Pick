@@ -31,9 +31,16 @@ version_info = VSVersionInfo(
 
 a = Analysis(
     ["main.py"],
+    datas=[("assets", "assets")],
     # Not used by the app, but picked up if they are installed on your PC
-    excludes=["PyQt5", "PyQt6", "PySide2", "PySide6", "numpy"],
+    excludes=["PyQt5", "PySide2", "PySide6", "numpy", "PIL", "tkinter"],
 )
+
+# Parts of Qt the app never loads. Without them the exe is smaller and starts faster
+unused = re.compile(r"opengl32sw|d3dcompiler|Qt6(Pdf|Network|Qml|Quick|VirtualKeyboard)|[\\/]translations[\\/]|qpdf|qtuiotouch|qminimal|qoffscreen", re.I)
+a.binaries = [b for b in a.binaries if not unused.search(b[0])]
+a.datas = [d for d in a.datas if not unused.search(d[0])]
+
 pyz = PYZ(a.pure)
 exe = EXE(
     pyz,

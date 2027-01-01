@@ -1,6 +1,3 @@
-customtkinter
-requests
-valclient
-Pillow
-pyperclip
-pywin32
+PyQt6==6.11.0
+PyQt6-Qt6==6.11.1
+requests==2.32.5
