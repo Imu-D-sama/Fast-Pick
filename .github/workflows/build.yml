@@ -40,6 +40,8 @@ jobs:
 
       - run: pip install -r requirements.txt -r requirements-build.txt
 
+      - run: python -m pytest -q tests
+
       - run: pyinstaller --noconfirm --clean Fast-Pick.spec
 
       - name: Check that the exe starts

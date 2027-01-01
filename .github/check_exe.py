@@ -28,8 +28,8 @@ def check():
         now = time.monotonic()
         if any("Unhandled exception" in title for _, title in windows):
             return "the app crashed while starting"
-        # Tooltips and popups can flash up first, so only the main window counts
-        if ("TkTopLevel", "Fast Pick") in windows:
+        # Other windows can flash up first, so only the main window counts
+        if any(kind.startswith("Qt") and title == "Fast Pick" for kind, title in windows):
             opened_at = opened_at or now
             if now - opened_at >= STABLE:
                 return None
