@@ -71,6 +71,9 @@ QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::su
 def apply(choice):
     """choice: System, Light or Dark"""
     app = QApplication.instance()
+    # Also makes Windows draw a matching title bar
+    app.styleHints().setColorScheme({"Light": Qt.ColorScheme.Light, "Dark": Qt.ColorScheme.Dark}.get(
+        choice, Qt.ColorScheme.Unknown))
     light = choice == "Light" or (
         choice == "System" and app.styleHints().colorScheme() == Qt.ColorScheme.Light)
     colors.clear()

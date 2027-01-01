@@ -7,8 +7,8 @@ from concurrent.futures import ThreadPoolExecutor
 import requests
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
 from PyQt6.QtGui import QImage, QPixmap
-from requests.adapters import HTTPAdapter
 
+from .. import net
 from ..paths import IMAGE_DIR
 
 log = logging.getLogger(__name__)
@@ -21,18 +21,20 @@ class Images(QObject):
         super().__init__()
         self._folder = folder
         self._pool = ThreadPoolExecutor(8, "images")
-        self._session = requests.Session()
-        self._session.mount("https://", HTTPAdapter(pool_maxsize=8))
+        self._session = net.session()
         self._pixmaps = {}
         self._waiting = {}
         self._file_locks = {}
         self._ready.connect(self._deliver)
 
-    def get(self, url, width, height, callback):
-        """Calls callback(QPixmap) now if it's in memory, later if not, or never if it can't be loaded."""
+    def get(self, url, width, height, callback, fill=False):
+        """Calls callback(QPixmap) now if it's in memory, later if not, or never if it can't be loaded.
+
+        fill crops the picture to exactly this size instead of fitting all of it in.
+        """
         if not url:
             return
-        key = (url, width, height)
+        key = (url, width, height, fill)
         if key in self._pixmaps:
             callback(self._pixmaps[key])
         elif key in self._waiting:
@@ -42,13 +44,15 @@ class Images(QObject):
             self._pool.submit(self._load, key)
 
     def _load(self, key):
-        url, width, height = key
+        url, width, height, fill = key
         image = QImage()
         try:
             data = self._read(url)
             if image.loadFromData(data):
-                image = image.scaled(width, height, Qt.AspectRatioMode.KeepAspectRatio,
-                                     Qt.TransformationMode.SmoothTransformation)
+                mode = Qt.AspectRatioMode.KeepAspectRatioByExpanding if fill else Qt.AspectRatioMode.KeepAspectRatio
+                image = image.scaled(width, height, mode, Qt.TransformationMode.SmoothTransformation)
+                if fill:
+                    image = image.copy((image.width() - width) // 2, (image.height() - height) // 2, width, height)
         except (requests.RequestException, OSError) as e:
             log.warning("Picture %s failed: %s", url, type(e).__name__)
         try:

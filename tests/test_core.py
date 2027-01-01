@@ -126,12 +126,6 @@ class FakeApi:
     version = "release-1"
     requests = []
 
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *_):
-        pass
-
     def get(self, url, **_):
         path = url.removeprefix(gamedata.API).split("?")[0]
         self.requests.append(path)
@@ -149,8 +143,7 @@ class FakeApi:
 
 def test_game_data_is_downloaded_once_per_game_version(tmp_path, monkeypatch):
     api = FakeApi()
-    monkeypatch.setattr(gamedata.requests, "Session", lambda: api)
-    monkeypatch.setattr(gamedata.requests, "get", api.get)
+    monkeypatch.setattr(gamedata.net, "shared", api)
     file = tmp_path / "gamedata.json"
     assert GameData(file).update("release-1")
     api.requests.clear()
@@ -163,6 +156,45 @@ def test_game_data_is_downloaded_once_per_game_version(tmp_path, monkeypatch):
     assert not data.update("release-2") and api.requests == ["/version"], "the site isn't updated yet"
     api.version = "release-2"
     assert data.update("release-2") and data.version == "release-2"
+
+
+# ---- network
+
+def test_certificates_are_loaded_once_and_still_checked(tmp_path, monkeypatch):
+    import ssl
+    import subprocess
+
+    import requests
+
+    from fastpick import net
+    key, cert = tmp_path / "k.pem", tmp_path / "c.pem"
+    try:
+        subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", key, "-out", cert, "-days", "1",
+                        "-subj", "/CN=localhost", "-addext", "subjectAltName=DNS:localhost"], check=True, capture_output=True)
+    except (OSError, subprocess.CalledProcessError):
+        pytest.skip("needs openssl")
+    http = HTTPServer(("127.0.0.1", 0), BaseHTTPRequestHandler)
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(cert, key)
+    http.socket = context.wrap_socket(http.socket, server_side=True)
+    threading.Thread(target=http.serve_forever, daemon=True).start()
+    url = f"https://localhost:{http.server_port}"
+    monkeypatch.setenv("NO_PROXY", "*")
+    with pytest.raises(requests.exceptions.SSLError):
+        net.session().get(url, timeout=5)
+
+    monkeypatch.setenv("REQUESTS_CA_BUNDLE", str(cert))
+    net._load_context.cache_clear()
+    loads = []
+    create = ssl.create_default_context
+    monkeypatch.setattr(ssl, "create_default_context", lambda **k: loads.append(1) or create(**k))
+    for _ in range(3):
+        assert net.session().get(url, timeout=5).status_code == 501
+    with pytest.raises(requests.exceptions.SSLError):
+        net.session().get(url.replace("localhost", "127.0.0.1"), timeout=5)
+    net._load_context.cache_clear()
+    http.shutdown()
+    assert len(loads) == 1
 
 
 # ---- updater

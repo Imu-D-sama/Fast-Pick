@@ -16,6 +16,7 @@ from pathlib import Path
 
 import requests
 
+from . import net
 from .paths import FROZEN
 
 log = logging.getLogger(__name__)
@@ -49,7 +50,7 @@ def parse_version(version):
 def check(current):
     """The newer Release, or None when up to date."""
     try:
-        r = requests.get(API, timeout=(5, 10), headers={"Accept": "application/vnd.github+json"})
+        r = net.shared.get(API, timeout=(5, 10), headers={"Accept": "application/vnd.github+json"})
         r.raise_for_status()
         release = r.json()
         newer = parse_version(release["tag_name"]) > parse_version(current)
@@ -77,7 +78,7 @@ def download(release, exe, progress=lambda percent: None):
     new = Path(f"{exe}.new")
     digest, received = hashlib.sha256(), 0
     try:
-        with requests.get(release.url, stream=True, timeout=(5, 30)) as r, open(new, "wb") as f:
+        with net.shared.get(release.url, stream=True, timeout=(5, 30)) as r, open(new, "wb") as f:
             r.raise_for_status()
             for chunk in r.iter_content(256 * 1024):
                 f.write(chunk)

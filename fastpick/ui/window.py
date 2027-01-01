@@ -182,6 +182,7 @@ class Window(QMainWindow):
         self._problem = problem
         if not problem:
             self.settings.show_region(self.ctx.client)
+            self._background(self.ctx.client.warm_up, None)
             self._update_game_data(self.ctx.client.version)
         self._show_game()
 

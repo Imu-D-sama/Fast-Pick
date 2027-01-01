@@ -102,7 +102,7 @@ class InstalockPage(Page):
             item = QListWidgetItem(QIcon(blank), _map_text(m["name"], chosen.get(m["name"], "None")))
             item.setData(NAME, m["name"])
             self.maps.addItem(item)
-            self.ctx.images.get(m["image"], 72, 40, lambda p, i=item: i.setIcon(picture_icon(p)))
+            self.ctx.images.get(m["image"], 72, 40, lambda p, i=item: i.setIcon(picture_icon(p)), fill=True)
             if m["name"] == current:
                 self.maps.setCurrentItem(item)
         if not self.maps.currentItem():

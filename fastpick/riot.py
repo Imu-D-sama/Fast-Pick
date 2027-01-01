@@ -12,7 +12,8 @@ from pathlib import Path
 
 import requests
 import urllib3
-from requests.adapters import HTTPAdapter
+
+from . import net
 
 log = logging.getLogger(__name__)
 
@@ -75,8 +76,7 @@ class RiotClient:
         self._local = requests.Session()
         self._local.verify = False   # the client uses its own certificate on 127.0.0.1
         self._local.trust_env = False  # never send local calls through a system proxy
-        self._remote = requests.Session()
-        self._remote.mount("https://", HTTPAdapter(pool_connections=8, pool_maxsize=16))
+        self._remote = net.session(16)
 
     # ---- login ----------------------------------------------------------------
 
@@ -100,6 +100,14 @@ class RiotClient:
         self.connected = True
         log.info("Connected to VALORANT (region %s, %s)", self.region,
                  "detected" if self.region_detected else "from settings")
+
+    def warm_up(self):
+        """Opens the connections early, so the first lock or stats click doesn't wait for them."""
+        for call in (lambda: self.request("GET", "glz", f"/session/v1/sessions/{self.puuid}"), self.seasons, self.owned_agents):
+            try:
+                call()
+            except RiotError as e:
+                log.debug("Warm-up: %s", e)
 
     def _launch_args(self):
         sessions = self.local("/product-session/v1/external-sessions")
@@ -149,7 +157,7 @@ class RiotClient:
             pass
         try:
             log.info("Asking valorant-api.com for the game version")
-            return requests.get("https://valorant-api.com/v1/version", timeout=TIMEOUT).json()["data"]["riotClientVersion"]
+            return net.shared.get("https://valorant-api.com/v1/version", timeout=TIMEOUT).json()["data"]["riotClientVersion"]
         except (requests.RequestException, ValueError, KeyError, TypeError) as e:
             raise RiotError("Couldn't find the game version") from e
 

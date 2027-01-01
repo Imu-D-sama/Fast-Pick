@@ -9,8 +9,7 @@ import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 
-import requests
-
+from . import net
 from .defaults import DEFAULT_CONFIG
 from .paths import CACHE_DIR, write_atomic
 
@@ -58,12 +57,12 @@ class GameData:
     def update(self, game_version=""):
         """Makes sure the data fits the game. True when something was downloaded.
 
-        Raises requests errors, and keeps the old data then.
+        Raises requests' errors, and keeps the old data then.
         """
         with self._lock:
             if self.complete and game_version in ("", self.version):
                 return False
-            r = requests.get(API + "/version", timeout=(5, 15))
+            r = net.shared.get(API + "/version", timeout=(5, 15))
             r.raise_for_status()
             available = r.json()["data"]["riotClientVersion"]
             if self.complete and available == self.version:
@@ -71,9 +70,9 @@ class GameData:
                 log.info("No new game data for %s yet", game_version)
                 return False
             started = time.perf_counter()
-            with requests.Session() as session, ThreadPoolExecutor(4, "gamedata") as pool:
+            with ThreadPoolExecutor(4, "gamedata") as pool:
                 def get(path):
-                    r = session.get(API + path, timeout=(5, 30))
+                    r = net.shared.get(API + path, timeout=(5, 30))
                     r.raise_for_status()
                     return r.json()["data"]
                 agents, maps, tiers, weapons = pool.map(
