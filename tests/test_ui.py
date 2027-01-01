@@ -2,7 +2,7 @@
 import time
 
 import pytest
-from PyQt6.QtWidgets import QApplication
+from PyQt6.QtWidgets import QApplication, QLabel
 
 from fastpick.config import Config
 from fastpick.riot import INGAME, MENUS, PREGAME
@@ -214,3 +214,15 @@ def test_decoding_pictures_does_not_block_the_window():
         now = time.perf_counter()
         last, longest = now, max(longest, now - last)
     assert took and longest < took[0] / 2
+
+
+def test_logo_is_sharp(win):
+    """It was blurry when the smallest picture of the icon file was stretched."""
+    from PyQt6.QtGui import QIcon
+
+    from fastpick.paths import resource
+    icon = QIcon(resource("Fast-Pick.ico"))
+    sizes = {s.width() for s in icon.availableSizes()}
+    assert {16, 24, 32, 48, 64, 256} <= sizes
+    logo = next(w.pixmap() for w in win.findChildren(QLabel) if not w.pixmap().isNull())
+    assert logo.toImage() == icon.pixmap(32, 32).toImage()

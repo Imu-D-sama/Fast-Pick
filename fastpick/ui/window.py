@@ -3,8 +3,8 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
-from PyQt6.QtCore import Qt, QtMsgType, QTimer, QUrl, pyqtSignal, qInstallMessageHandler
-from PyQt6.QtGui import QDesktopServices, QIcon, QPixmap
+from PyQt6.QtCore import QSize, Qt, QtMsgType, QTimer, QUrl, pyqtSignal, qInstallMessageHandler
+from PyQt6.QtGui import QDesktopServices, QIcon
 from PyQt6.QtWidgets import (
     QApplication, QButtonGroup, QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
@@ -85,8 +85,8 @@ class Window(QMainWindow):
 
     def _build(self):
         brand = label()
-        brand.setPixmap(QPixmap(resource("Fast-Pick.ico")).scaled(
-            32, 32, Qt.AspectRatioMode.KeepAspectRatio, Qt.TransformationMode.SmoothTransformation))
+        # Through QIcon, which picks the right size from the file. QPixmap takes any of them and stretches it
+        brand.setPixmap(QIcon(resource("Fast-Pick.ico")).pixmap(QSize(32, 32), self.devicePixelRatioF()))
         side = QWidget()
         side.setObjectName("sidebar")
         side.setFixedWidth(190)

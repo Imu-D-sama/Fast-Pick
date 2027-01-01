@@ -47,6 +47,9 @@ def main(version):
     logs.setup(version, debug="--debug" in args or "-d" in args)
     if paths.FROZEN:
         updater.clean_up(sys.executable)
+    elif sys.platform == "win32":
+        # Otherwise the taskbar shows the window as Python, with Python's icon
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FastPick")
     config = Config()
 
     code = 1

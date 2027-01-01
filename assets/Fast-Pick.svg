@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="stem" gradientUnits="userSpaceOnUse" x1="330" y1="480" x2="470" y2="440"><stop offset="0" stop-color="#890d1b"/><stop offset="1" stop-color="#890d1a"/></linearGradient>
+    <linearGradient id="loop" gradientUnits="userSpaceOnUse" x1="90" y1="930" x2="400" y2="800"><stop offset="0" stop-color="#810c1a"/><stop offset="1" stop-color="#c91328"/></linearGradient>
+    <linearGradient id="band" gradientUnits="userSpaceOnUse" x1="110" y1="760" x2="680" y2="450"><stop offset="0" stop-color="#d8142a"/><stop offset="1" stop-color="#ee162e"/></linearGradient>
+    <linearGradient id="arm" gradientUnits="userSpaceOnUse" x1="330" y1="400" x2="930" y2="60"><stop offset="0" stop-color="#d9142b"/><stop offset="1" stop-color="#ed162e"/></linearGradient>
+  </defs>
+  <path fill="url(#stem)" d="M523.5 273.8 C478.8 328.3 422.1 700.7 389.7 779.8 C372 870 250 935 221.4 871.9 C229 837 300 523 316 452 C345 330 430 270 523.5 273.8Z"/>
+  <path fill="url(#loop)" d="M400.4 736.4 C343.3 836.4 285 872 221 871.5 C200 862 172 842 150 812 C132 800 114 790 104.5 779 C86 836 85.2 868.1 86.7 887.6 C91.5 949 138.2 1000.9 199.9 1003.1 C260.5 1005.3 293.4 978.8 329.8 928 C393.6 838.9 413.8 641.3 400.4 736.4Z"/>
+  <path fill="url(#band)" d="M686.3 417.1 C665.4 465 636.6 545.3 586.2 578.3 C537.4 610.3 455.9 627.3 425.9 640.5 C371.1 664.9 323.9 677.6 243.6 730.5 C188.3 769.1 160.8 840 219 871 C222 873 224 874 225 876 C186 896 99.9 839.6 103.2 782.1 C121.2 723 165.9 663.9 203.6 628.8 C291.2 547.3 381.2 508.3 461 484.9 C504.1 472.3 664.9 421.7 686.3 417.1Z"/>
+  <path fill="url(#arm)" d="M939.4 35.6 C931.3 66 907.7 146 803.9 191.5 C706.3 234.4 564.1 256.5 513.9 288.4 C445.5 324.1 382.9 364.6 314.7 456.1 C323.6 399.8 352 266.7 384.5 220.3 C413.6 178.9 490.6 159.1 506.8 152.4 C543.8 136.9 847.9 63 939.4 35.6Z"/>
+</svg>
