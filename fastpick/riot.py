@@ -30,6 +30,7 @@ _PLATFORM = base64.b64encode(json.dumps({
 }).encode()).decode()
 # Regions that live on another region's servers
 _SHARDS = {"latam": "na", "br": "na"}
+NO_TEAMS_MAX_AGE = 20    # seconds. In deathmatch players may come and go, so its player list isn't kept as long
 TIMEOUT = (4, 12)
 # Only for the local client, which signs its own certificate
 warnings.filterwarnings("ignore", message=".*'127.0.0.1'.*", category=urllib3.exceptions.InsecureRequestWarning)
@@ -74,7 +75,8 @@ class RiotClient:
         self._owned = None
         self._season = None
         self._match_id = None
-        self._match = {}             # answers that stay the same for a whole match
+        self._match = {}             # path -> (time, answer), for answers that stay the same for a whole match
+        self._no_teams = False
         self._names = {}
 
         self._local = requests.Session()
@@ -292,14 +294,17 @@ class RiotClient:
 
     def _once_per_match(self, match_id, path):
         if match_id != self._match_id:
-            self._match_id, self._match = match_id, {}
-        if path not in self._match:
-            self._match[path] = self.request("GET", "glz", path)
-        return self._match[path]
+            self._match_id, self._match, self._no_teams = match_id, {}, False
+        saved = self._match.get(path)
+        if not saved or (self._no_teams and time.monotonic() - saved[0] > NO_TEAMS_MAX_AGE):
+            saved = self._match[path] = (time.monotonic(), self.request("GET", "glz", path))
+        return saved[1]
 
     def core_match(self):
         match_id = self._core_match_id()
-        return self._once_per_match(match_id, f"/core-game/v1/matches/{match_id}")
+        match = self._once_per_match(match_id, f"/core-game/v1/matches/{match_id}")
+        self._no_teams = not any(p.get("TeamID") in ("Red", "Blue") for p in match.get("Players") or [])
+        return match
 
     def core_loadouts(self, match_id):
         return self._once_per_match(match_id, f"/core-game/v1/matches/{match_id}/loadouts")

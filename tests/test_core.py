@@ -261,3 +261,16 @@ def test_failed_install_puts_the_old_version_back(tmp_path, monkeypatch):
     assert exe.read_text() == "old"
 
 
+
+
+def test_deathmatch_player_list_is_refreshed(monkeypatch):
+    client = FakeClient()
+    client.loop, client.deathmatch = INGAME, 12
+    loader = StatsLoader(client)
+    assert len(load(loader, client)[0]) == 12
+    client.deathmatch = 14
+    client.calls.clear()
+    assert len(load(loader, client)[0]) == 12 and client.count("/mmr/") == 0, "pressing twice doesn't ask again"
+    monkeypatch.setattr("fastpick.riot.NO_TEAMS_MAX_AGE", -1)
+    assert len(load(loader, client)[0]) == 14
+    assert client.count("/mmr/") == 2, "only the new players"

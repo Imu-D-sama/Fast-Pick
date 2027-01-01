@@ -302,7 +302,7 @@ class LoadoutsPage(Page):
         self.players.clear()
         for player, guns in loadouts:
             agent = self.ctx.data.agent(player.agent_id)
-            item = QListWidgetItem(f"{agent['name'] if agent else 'Unknown'}\n{player.name or player.side}")
+            item = QListWidgetItem(f"{agent['name'] if agent else 'Unknown'}\n{player.name or player.side or 'Hidden name'}")
             item.setToolTip(player.side)
             self.players.addItem(item)
             if agent:

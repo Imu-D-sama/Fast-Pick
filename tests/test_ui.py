@@ -8,7 +8,7 @@ from fastpick.config import Config
 from fastpick.riot import INGAME, MENUS, PREGAME
 from fastpick.ui import theme, window
 
-from fakes import FakeClient, game_data
+from fakes import FakeClient, game_data, puuid
 
 
 @pytest.fixture(scope="module")
@@ -167,3 +167,19 @@ main("3.4")
     text = (tmp_path / "FastPick" / "logs" / "fast-pick.log").read_text(encoding="utf-8")
     assert process.returncode == code, process.stderr
     assert logged in text and ("Unhandled" not in text)
+
+
+def test_deathmatch_with_14_players(win):
+    client, table = win.ctx.client, win.players.table
+    client.deathmatch, client.hidden = 14, {puuid(5)}
+    client.loop = INGAME
+    until(win.players.button.isEnabled)
+    win.players.button.click()
+    until(lambda: table.rowCount() == 14 and all(table.item(i, 7).text() == "30%" for i in range(14)))
+    until(win.players.button.isEnabled)
+    names = [table.item(i, 0).text() for i in range(14)]
+    assert names[0] == "Player 0#EUW (you)" and len(set(names)) == 14 and "Hidden name" in names
+    assert "Attacker" not in win._game.text() and "Defender" not in win._game.text()
+    win.loadouts.button.click()
+    until(lambda: win.loadouts.players.count() == 13 and win.loadouts.guns.count() == 20)
+    assert sum("Hidden name" in win.loadouts.players.item(i).text() for i in range(13)) == 1

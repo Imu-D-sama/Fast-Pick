@@ -25,6 +25,7 @@ class FakeClient(RiotClient):
         self.owned = set()
         self.refuse_locks = 0
         self.match_number = 1
+        self.deathmatch = 0     # number of players when everyone is on their own
         self.team = [{"Subject": puuid(i), "CharacterID": "", "CharacterSelectionState": "", "PlayerIdentity": {}}
                      for i in range(5)]
         self._guard = threading.Lock()
@@ -65,9 +66,15 @@ class FakeClient(RiotClient):
             if parts[-1] == "loadouts":
                 return {"Loadouts": [{"Loadout": {"Subject": puuid(i), "Items": {
                     w["id"].upper(): {"Sockets": {"3ad1b2b2-acdb-4524-852f-954a76ddae0a": {"Item": {"ID": "CHROMA"}}}}
-                    for w in DATA["weapons"]}}} for i in range(10)]}
+                    for w in DATA["weapons"]}}} for i in range(self.deathmatch or 10)]}
+            if self.deathmatch:     # everyone is their own team. You aren't first in the list
+                return {"MatchID": match_id, "Players": [
+                    {"Subject": puuid(i), "CharacterID": agents[i].upper(), "TeamID": puuid(i)}
+                    for i in reversed(range(self.deathmatch))]}
             return {"MatchID": match_id, "Players": [
                 {"Subject": puuid(i), "CharacterID": agents[i].upper(), "TeamID": "Blue" if i < 5 else "Red"} for i in range(10)]}
+        if parts[0] == "session":
+            return {"loopState": self.loop}
         if parts[0] == "name-service":
             return [{"Subject": p, "GameName": "" if p in self.hidden else f"Player {int(p[:8])}", "TagLine": "EUW"} for p in body]
         if parts[0] == "content-service":
@@ -96,9 +103,9 @@ def mmr(i):
 
 def details():
     return {"players": [{"subject": puuid(i), "gameName": "Secret", "tagLine": "X",
-                         "stats": {"kills": 15 + i, "deaths": 10, "assists": 3}} for i in range(10)],
+                         "stats": {"kills": 15 + i, "deaths": 10, "assists": 3}} for i in range(20)],
             "roundResults": [{"playerStats": [{"subject": puuid(i), "damage": [
-                {"legshots": 1, "bodyshots": 6, "headshots": 3}]} for i in range(10)]}]}
+                {"legshots": 1, "bodyshots": 6, "headshots": 3}]} for i in range(20)]}]}
 
 
 _ROLES = {"Jett": "Duelist", "Reyna": "Duelist", "Sova": "Initiator", "Omen": "Controller", "Sage": "Sentinel"}

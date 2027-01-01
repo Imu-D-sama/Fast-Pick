@@ -20,7 +20,7 @@ _ASCENDANT_ADDED = "2022-06-22"
 class Player:
     puuid: str
     agent_id: str
-    side: str           # Attacker / Defender
+    side: str           # Attacker / Defender, "" without teams
     name: str = ""      # "" when Riot hides it
     is_me: bool = False
 
@@ -63,9 +63,9 @@ def current_players(client, loop):
         names = {}
     players = [Player(p["Subject"], (p.get("CharacterID") or "").lower(), side_of(team_id or p.get("TeamID")),
                       names.get(p["Subject"], ""), p["Subject"] == client.puuid) for p in raw]
-    # Own team first
+    # You, then your team. In deathmatch nobody has a side
     mine = next((p.side for p in players if p.is_me), "")
-    return match_id, sorted(players, key=lambda p: p.side != mine)
+    return match_id, sorted(players, key=lambda p: (not p.is_me, p.side != mine))
 
 
 class StatsLoader:
