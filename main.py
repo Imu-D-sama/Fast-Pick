@@ -2682,7 +2682,14 @@ elif ranBefore == True:
 
 # Check For Updates logic
 
-current_ver = 3.4
+# Changing this on main makes GitHub Actions build a draft release with the same tag
+current_ver = "3.4"
+def parseVersion(version):
+    """Turns "3.10" into (3, 10) so that 3.10 counts as newer than 3.9."""
+    parts = [int(part) for part in version.strip().lstrip("vV").split(".")]
+    while len(parts) > 1 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
 versionLabel = customtkinter.CTkButton(app, text="", anchor="w", fg_color="transparent")
 versionLabel.place(rely=0.956, relx=0.008)
 def updateApp():
@@ -2704,7 +2711,9 @@ def updateApp():
         return False
     downloadedLatest = download_update()
     if downloadedLatest:
-        subprocess.Popen(["cmd.exe", "/c", updateScriptPath, currentPath, newVersionPath], close_fds=True)
+        # Without this the new exe looks for the old exe's deleted temp folder and fails to start
+        updateEnv = dict(os.environ, PYINSTALLER_RESET_ENVIRONMENT="1")
+        subprocess.Popen(["cmd.exe", "/c", updateScriptPath, currentPath, newVersionPath], close_fds=True, env=updateEnv)
         sys.exit()
     else:
         versionLabel.configure(text="Couldn't update, please update manually!!", command=None, state="disabled")
@@ -2713,8 +2722,8 @@ def CheckForUpdates(currentVer):
         versionLabel.configure(text="Checking For Updates...")
         rawGitData = requests.get("https://api.github.com/repos/imu-D-sama/Fast-Pick/releases/latest")
         jsonGitData = rawGitData.json()
-        ver = float(jsonGitData['tag_name'])
-        if ver > currentVer:
+        ver = jsonGitData['tag_name']
+        if parseVersion(ver) > parseVersion(currentVer):
             versionLabel.configure(text=f"Update Found!! {currentVer} > {ver}, Click Here To Update!!", text_color=red_text, command=updateApp)
         else:
             versionLabel.configure(text=f"{currentVer} Up to Date", command=None, state="disabled")

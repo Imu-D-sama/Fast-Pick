@@ -2,3 +2,5 @@ release
 colorTheme.json
 config.json
 .vscode
+build/
+dist/
