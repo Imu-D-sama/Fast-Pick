@@ -3,7 +3,7 @@
 **The Ultimate VALORANT Companion App!**  
 Get detailed player stats, lock your favorite agents per map, dodge unwanted matches, and check team sides in the select screen—all with a simple, intuitive GUI.
 
-![app](https://cdn.imgchest.com/files/d7ogczx3dxy.png)
+![app](https://cdn.imgchest.com/files/d751f0eac895.png)
 
 ## Table of Contents
 
