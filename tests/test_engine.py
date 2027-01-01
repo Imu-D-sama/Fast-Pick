@@ -5,7 +5,7 @@ from PyQt6.QtCore import Qt
 
 from fastpick.config import Config
 from fastpick.engine import LOCK_ATTEMPTS, Engine
-from fastpick.riot import INGAME, MENUS, PREGAME, NotRunning
+from fastpick.riot import INGAME, MENUS, PREGAME, NotRunning, RiotClient, RiotError
 
 from fakes import FakeClient, game_data
 
@@ -198,3 +198,22 @@ def test_recovers_when_the_game_closes(game):
     with pytest.raises(NotRunning):
         from fastpick.riot import RiotClient
         RiotClient().connect()
+
+
+def test_select_already_over(game, monkeypatch):
+    """Riot's real answer once everyone has locked."""
+    engine, client, _, _ = game
+    answer = type("R", (), {"ok": False, "status_code": 409, "json": lambda s: {"errorCode": "PREGAME_NOT_IN_CHARACTER_SELECT"}})()
+    monkeypatch.setattr(client._remote, "request", lambda *a, **k: answer)
+    monkeypatch.setattr(client, "_url", lambda server, path: path)
+    fake = client.request
+    client.request = lambda method, server, path, body=None: (
+        RiotClient.request(client, method, server, path, body) if method == "POST" else fake(method, server, path, body))
+    engine.arm(True)
+    enter(engine, client)
+    assert engine.messages[-1] == ("Too late, agent select was already over", "bad")
+    with pytest.raises(RiotError, match="already over"):
+        client.dodge()
+    client.loop = MENUS
+    with pytest.raises(RiotError, match="not in agent select"):
+        client.dodge()

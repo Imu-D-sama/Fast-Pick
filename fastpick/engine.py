@@ -8,7 +8,7 @@ import time
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from .players import side_of
-from .riot import INGAME, PREGAME, NotInPhase, NotRunning, RiotError
+from .riot import INGAME, PREGAME, NotInPhase, NotRunning, RiotError, SelectOver
 
 log = logging.getLogger(__name__)
 
@@ -170,6 +170,8 @@ class Engine(QObject):
             picked = self._picked(agent["id"], lock)
         except NotInPhase:
             return
+        except SelectOver:
+            return self._finish("Too late, agent select was already over", "bad")
         except NotRunning:
             raise
         except RiotError as e:

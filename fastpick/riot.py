@@ -43,6 +43,10 @@ class NotRunning(RiotError):
     """VALORANT (or the Riot Client) isn't ready."""
 
 
+class SelectOver(RiotError):
+    """Everyone has locked. Riot no longer accepts a pick or a dodge, though the game still shows agent select."""
+
+
 class NotInPhase(RiotError):
     """The player isn't in agent select / in a match."""
 
@@ -223,6 +227,8 @@ class RiotClient:
             if r.status_code == 404:
                 raise NotInPhase("Not found")
             log.warning("%s %s answered %s %s", method, path, r.status_code, code)
+            if code == "PREGAME_NOT_IN_CHARACTER_SELECT":
+                raise SelectOver("Agent select is already over")
             raise RiotError(f"Riot answered with error {r.status_code}")
         raise RiotError("Riot is limiting requests, try again in a minute")
 
@@ -266,8 +272,11 @@ class RiotClient:
         return self.request("POST", "glz", f"/pregame/v1/matches/{match_id}/lock/{agent_id}")
 
     def dodge(self):
-        player = self.request("GET", "glz", f"/pregame/v1/players/{self.puuid}")
-        self.request("POST", "glz", f"/pregame/v1/matches/{player['MatchID']}/quit")
+        try:
+            player = self.request("GET", "glz", f"/pregame/v1/players/{self.puuid}")
+            self.request("POST", "glz", f"/pregame/v1/matches/{player['MatchID']}/quit")
+        except NotInPhase:
+            raise SelectOver("You're not in agent select") from None
 
     def owned_agents(self):
         """Ids of the agents this account unlocked. Free starter agents aren't listed."""
