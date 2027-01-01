@@ -48,8 +48,6 @@ def main(version):
     if paths.FROZEN:
         updater.clean_up(sys.executable)
     config = Config()
-    # Qt reads this once, before the application object exists
-    os.environ["QT_SCALE_FACTOR"] = str(min(max(config["Scaling"], 50), 200) / 100)
 
     code = 1
     try:

@@ -355,9 +355,6 @@ class SettingsPage(Page):
         config = ctx.config
         look = Segmented({"System": "System", "Light": "Light", "Dark": "Dark"}, config["Theme"])
         look.changed.connect(self._set_theme)
-        scale = Segmented({str(s): f"{s}%" for s in (50, 75, 100, 125, 150)}, str(config["Scaling"]))
-        scale.changed.connect(self._set_scale)
-        self._scale_hint = label(name="muted")
 
         self.region = QComboBox()
         for name, code in config["regions"].items():
@@ -383,7 +380,6 @@ class SettingsPage(Page):
         column.setContentsMargins(0, 0, 8, 0)
         column.setSpacing(12)
         column.addWidget(card(label("Theme", "heading"), look))
-        column.addWidget(card(label("Size", "heading"), row(scale, self._scale_hint, None)))
         column.addWidget(card(label("Region", "heading"), row(self.region, self.region_hint, None)))
         column.addWidget(card(label("Updates", "heading"), updates))
         column.addWidget(card(
@@ -398,10 +394,6 @@ class SettingsPage(Page):
     def _set_theme(self, value):
         self.ctx.config["Theme"] = value
         self.theme_changed.emit()
-
-    def _set_scale(self, value):
-        self.ctx.config["Scaling"] = int(value)
-        self._scale_hint.setText("Applies the next time you open the app")
 
     def show_region(self, client):
         if client.region_detected:

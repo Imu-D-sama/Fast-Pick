@@ -74,5 +74,4 @@ DEFAULT_CONFIG = {'agents': {'None': '00000',
                 'Frenzy',
                 'Shorty'],
  'CheckForUpdates': True,
- 'Scaling': 100,
  'Theme': 'System'}

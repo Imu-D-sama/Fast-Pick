@@ -24,7 +24,7 @@ def test_old_config_is_kept_and_completed(tmp_path):
     assert config["agent"] == "Jett" and config["region"] == "na"
     assert config["mapAgentSelect"]["Ascent"] == "Sova" and config["mapAgentSelect"]["Bind"] == "None"
     assert config["delay"] == 4.0
-    assert json.loads(file.read_text())["Scaling"] == 100
+    assert json.loads(file.read_text())["delay"] == 4.0, "what was missing is saved too"
 
 
 @pytest.mark.parametrize("text", ["{ half", "[]", ""])
