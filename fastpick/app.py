@@ -49,7 +49,7 @@ def main(version):
         updater.clean_up(sys.executable)
     elif sys.platform == "win32":
         # Otherwise the taskbar shows the window as Python, with Python's icon
-        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("FastPick")
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("ImuDsama.FastPick")
     config = Config()
 
     code = 1
