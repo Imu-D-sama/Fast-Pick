@@ -25,6 +25,8 @@ class Images(QObject):
         self._pixmaps = {}
         self._waiting = {}
         self._file_locks = {}
+        self._started = False
+        self._ratio = 1.0
         self._ready.connect(self._deliver)
 
     def get(self, url, width, height, callback, fill=False):
@@ -41,27 +43,46 @@ class Images(QObject):
             self._waiting[key].append(callback)
         else:
             self._waiting[key] = [callback]
+            if self._started:
+                self._pool.submit(self._load, key)
+
+    def resume(self, pixel_ratio):
+        """Starts loading. Until then requests only queue up, so the window can appear first."""
+        if self._started:
+            return
+        self._ratio = pixel_ratio
+        self._started = True
+        for key in self._waiting:
             self._pool.submit(self._load, key)
 
     def _load(self, key):
         url, width, height, fill = key
+        width, height = round(width * self._ratio), round(height * self._ratio)
         image = QImage()
         try:
-            data = self._read(url)
-            if image.loadFromData(data):
+            # Decoding the originals takes long enough to freeze the window, so the small one is saved too
+            small = self._file(f"{url} {width}x{height} {fill}")
+            if not image.load(str(small)) and image.loadFromData(self._read(url)):
                 mode = Qt.AspectRatioMode.KeepAspectRatioByExpanding if fill else Qt.AspectRatioMode.KeepAspectRatio
                 image = image.scaled(width, height, mode, Qt.TransformationMode.SmoothTransformation)
                 if fill:
                     image = image.copy((image.width() - width) // 2, (image.height() - height) // 2, width, height)
+                tmp = small.with_suffix(f".{threading.get_ident()}.tmp")
+                if image.save(str(tmp), "PNG"):
+                    tmp.replace(small)
         except (requests.RequestException, OSError) as e:
             log.warning("Picture %s failed: %s", url, type(e).__name__)
+        image.setDevicePixelRatio(self._ratio)
         try:
             self._ready.emit(key, image)
         except RuntimeError:
             pass  # closing
 
+    def _file(self, name):
+        return self._folder / (hashlib.sha1(name.encode()).hexdigest() + ".png")
+
     def _read(self, url):
-        file = self._folder / (hashlib.sha1(url.encode()).hexdigest() + ".png")
+        file = self._file(url)
         # Two sizes of one picture must not download it twice
         with self._file_locks.setdefault(url, threading.Lock()):
             try:

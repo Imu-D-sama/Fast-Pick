@@ -334,10 +334,13 @@ class LoadoutsPage(Page):
 
 def _centered(pixmap):
     """Guns have different heights. On a fixed canvas their names line up."""
-    canvas = QPixmap(GUN)
+    ratio = pixmap.devicePixelRatio()
+    canvas = QPixmap(GUN * ratio)
+    canvas.setDevicePixelRatio(ratio)
     canvas.fill(Qt.GlobalColor.transparent)
+    size = pixmap.deviceIndependentSize()
     painter = QPainter(canvas)
-    painter.drawPixmap((GUN.width() - pixmap.width()) // 2, (GUN.height() - pixmap.height()) // 2, pixmap)
+    painter.drawPixmap(round((GUN.width() - size.width()) / 2), round((GUN.height() - size.height()) / 2), pixmap)
     painter.end()
     return canvas
 

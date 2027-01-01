@@ -107,3 +107,37 @@ def test_themes_and_pages(win):
         for i in range(len(win.pages)):
             win.open_page(i)
             QApplication.processEvents()
+
+
+def test_pictures_are_downloaded_once(app, tmp_path, monkeypatch):
+    from PyQt6.QtCore import QBuffer
+    from PyQt6.QtGui import QImage
+
+    from fastpick.ui.images import Images
+    picture, buffer, downloads = QImage(200, 100, QImage.Format.Format_ARGB32), QBuffer(), []
+    picture.fill(0xFFFF0000)
+    buffer.open(QBuffer.OpenModeFlag.WriteOnly)
+    picture.save(buffer, "PNG")
+    answer = type("R", (), {"content": bytes(buffer.data()), "raise_for_status": lambda s: None})()
+
+    def start(ratio):
+        images, got = Images(tmp_path), {}
+        monkeypatch.setattr(images._session, "get", lambda url, **_: downloads.append(url) or answer)
+        images.get("u", 50, 50, lambda p: got.__setitem__("fit", p))
+        images.get("u", 50, 50, lambda p: got.__setitem__("fill", p), fill=True)
+        assert not got
+        images.resume(ratio)
+        until(lambda: len(got) == 2)
+        images.close()
+        return got
+
+    got = start(1.0)
+    assert (got["fit"].width(), got["fit"].height()) == (50, 25) and got["fill"].height() == 50
+    got = start(2.0)
+    assert got["fit"].width() == 100 and got["fit"].deviceIndependentSize().width() == 50
+    assert downloads == ["u"]
+
+
+def test_closing_right_away(win):
+    win.close()
+    QApplication.processEvents()

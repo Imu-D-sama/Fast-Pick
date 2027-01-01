@@ -319,6 +319,10 @@ class Window(QMainWindow):
             self._update_button.setEnabled(True)
         self._background(work, lambda _: self.close(), failed)
 
+    def showEvent(self, event):
+        super().showEvent(event)
+        QTimer.singleShot(0, lambda: self.ctx.images.resume(self.devicePixelRatioF()))
+
     def closeEvent(self, event):
         self._closing = True
         self.engine.stop()
