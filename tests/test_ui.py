@@ -184,3 +184,33 @@ def test_deathmatch_with_14_players(win):
     win.loadouts.button.click()
     until(lambda: win.loadouts.players.count() == 13 and win.loadouts.guns.count() == 20)
     assert sum("Hidden name" in win.loadouts.players.item(i).text() for i in range(13)) == 1
+
+
+def test_decoding_pictures_does_not_block_the_window():
+    import random
+    import threading
+
+    from PyQt6.QtCore import QBuffer
+    from PyQt6.QtGui import QImage
+
+    from fastpick.ui.images import _decode
+    picture, buffer = QImage(4000, 2000, QImage.Format.Format_ARGB32), QBuffer()
+    bits = picture.bits()
+    bits.setsize(picture.sizeInBytes())
+    bits[:] = random.randbytes(16000) * 2000
+    buffer.open(QBuffer.OpenModeFlag.WriteOnly)
+    picture.save(buffer, "PNG")
+    took = []
+
+    def decode():
+        started = time.perf_counter()
+        assert _decode(bytes(buffer.data()), 180, 80, False).width() == 160
+        took.append(time.perf_counter() - started)
+    thread = threading.Thread(target=decode)
+    last, longest = time.perf_counter(), 0
+    thread.start()
+    while thread.is_alive():
+        time.sleep(0.001)
+        now = time.perf_counter()
+        last, longest = now, max(longest, now - last)
+    assert took and longest < took[0] / 2

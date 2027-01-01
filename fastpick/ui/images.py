@@ -5,13 +5,30 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
-from PyQt6.QtCore import QObject, Qt, pyqtSignal
-from PyQt6.QtGui import QImage, QPixmap
+from PyQt6.QtCore import QBuffer, QIODevice, QObject, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QImage, QImageReader, QPixmap
 
 from .. import net
 from ..paths import IMAGE_DIR
 
 log = logging.getLogger(__name__)
+
+
+WORKERS = 4     # leaves some of the processor to the game
+
+
+def _decode(data, width, height, fill):
+    """QImage has simpler methods for this, but those stop all of Python, and with it the window."""
+    buffer = QBuffer()
+    buffer.setData(data)
+    buffer.open(QIODevice.OpenModeFlag.ReadOnly)
+    reader = QImageReader(buffer)
+    mode = Qt.AspectRatioMode.KeepAspectRatioByExpanding if fill else Qt.AspectRatioMode.KeepAspectRatio
+    reader.setScaledSize(reader.size().scaled(QSize(width, height), mode))
+    image = reader.read()
+    if fill and not image.isNull():
+        image = image.copy((image.width() - width) // 2, (image.height() - height) // 2, width, height)
+    return image
 
 
 class Images(QObject):
@@ -20,7 +37,7 @@ class Images(QObject):
     def __init__(self, folder=IMAGE_DIR):
         super().__init__()
         self._folder = folder
-        self._pool = ThreadPoolExecutor(8, "images")
+        self._pool = ThreadPoolExecutor(WORKERS, "images")
         self._session = net.session()
         self._pixmaps = {}
         self._waiting = {}
@@ -60,13 +77,10 @@ class Images(QObject):
         width, height = round(width * self._ratio), round(height * self._ratio)
         image = QImage()
         try:
-            # Decoding the originals takes long enough to freeze the window, so the small one is saved too
+            # Decoding the originals takes long, so the small one is saved too
             small = self._file(f"{url} {width}x{height} {fill}")
-            if not image.load(str(small)) and image.loadFromData(self._read(url)):
-                mode = Qt.AspectRatioMode.KeepAspectRatioByExpanding if fill else Qt.AspectRatioMode.KeepAspectRatio
-                image = image.scaled(width, height, mode, Qt.TransformationMode.SmoothTransformation)
-                if fill:
-                    image = image.copy((image.width() - width) // 2, (image.height() - height) // 2, width, height)
+            if not image.load(str(small)):
+                image = _decode(self._read(url), width, height, fill)
                 tmp = small.with_suffix(f".{threading.get_ident()}.tmp")
                 if image.save(str(tmp), "PNG"):
                     tmp.replace(small)
