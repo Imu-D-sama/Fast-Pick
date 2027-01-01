@@ -1,7 +1,7 @@
 # Fast Pick
 
 **The Ultimate VALORANT Companion App!**  
-Get detailed player stats, lock your favorite agents per map, dodge unwanted matches, check team sides in the select screen, and unveil hidden player names—all with a simple, intuitive GUI.
+Get detailed player stats, lock your favorite agents per map, dodge unwanted matches, and check team sides in the select screen—all with a simple, intuitive GUI.
 
 ![app](https://cdn.imgchest.com/files/d7ogczx3dxy.png)
 
@@ -20,7 +20,7 @@ Get detailed player stats, lock your favorite agents per map, dodge unwanted mat
 
 ## Features
 
-- **Player Stats:** Access hidden player stats and details directly within the game.
+- **Player Stats:** Access player stats and details directly within the game.
 - **Instalocking:** Automatically lock your preferred agents per map with ease.
 - **Match Dodging:** Quickly dodge matches if needed.
 - **Side Check:** Check which side you’ll be playing on during agent selection.
@@ -40,7 +40,7 @@ Get detailed player stats, lock your favorite agents per map, dodge unwanted mat
 
 1. **How to Use:**
    - Start a match.
-   - Click on "Hidden Names With Stats" in the app.
+   - Click on "Get Stats With Names" in the app.
    - Wait a moment for the app to gather all the data.
    - A menu will appear showing all player stats.
 

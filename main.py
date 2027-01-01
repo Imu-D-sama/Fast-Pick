@@ -9,7 +9,6 @@ import sys
 import time
 import base64
 import pyperclip
-import webbrowser
 import copy
 import ctypes
 import win32gui, win32con, win32api
@@ -851,15 +850,10 @@ labelRegionStats.place(relx=0.507,rely=0.69, anchor= customtkinter.CENTER)
 # region select frame and options
 
 util_frame = customtkinter.CTkFrame(master=app,width=435 ,height=120, corner_radius=20)
-buttonGetNames = customtkinter.CTkButton(master=util_frame, text="Get Hidden Names", state="disabled", width= 85)
-buttonGetNames.place(relx=0.38, rely=0.69, anchor= customtkinter.CENTER)
-boolVar = customtkinter.BooleanVar(value=False)
-buttonGetNamesSwitch = customtkinter.CTkCheckBox(master=util_frame, text="Tracker Mode", state="normal", variable=boolVar, onvalue=True, offvalue=False)
-buttonGetNamesSwitch.place(relx=0.68, rely=0.69, anchor= customtkinter.CENTER)
 buttonGetNamesWithStats = customtkinter.CTkButton(master=util_frame, text="Get Stats With Names", state="disabled", width= 85)
-buttonGetNamesWithStats.place(relx=0.38, rely=0.36, anchor= customtkinter.CENTER)
+buttonGetNamesWithStats.place(relx=0.38, rely=0.5, anchor= customtkinter.CENTER)
 buttonGetLoadouts = customtkinter.CTkButton(master=util_frame, text="Get Loadouts", state="disabled", width= 85)
-buttonGetLoadouts.place(relx=0.68, rely=0.36, anchor= customtkinter.CENTER)
+buttonGetLoadouts.place(relx=0.68, rely=0.5, anchor= customtkinter.CENTER)
 '''
 Advanced Scrollable Dropdown class for customtkinter widgets
 Author: Akash Bora
@@ -2252,11 +2246,9 @@ def dodgeMatch():
         buttonStartText.configure(text='You Must Be In Agent Select First', text_color=red_text)
 def disProButtons():
     buttonGetLoadouts.configure(state="disabled", width=80)
-    buttonGetNames.configure(state="disabled", width=100)
     buttonGetNamesWithStats.configure(state="disabled", width=120)
 def enProButtons():
     buttonGetLoadouts.configure(state="normal", width=80)
-    buttonGetNames.configure(state="normal", width=100)
     buttonGetNamesWithStats.configure(state="normal", width=120) 
 
 def getLoadoutsPro():
@@ -2355,89 +2347,6 @@ def getLoadoutsPro():
         buttonStartText.configure(text='An Error Occurred While Getting loadouts', text_color=red_text)
     
 
-def getHiddenNames():
-    sessionState = getSessionState(client)
-    players = []
-    if not sessionState:
-        showRegionSelect(True)
-        labelRegionStats.configure(text=startTheGame, text_color=red_text)
-        return
-    else:
-        trackerMode = buttonGetNamesSwitch.get()
-    if sessionState == "INGAME":
-        buttonStartText.configure(text='Getting Hidden Names', text_color=white_text)
-        currentMatch = client.coregame_fetch_match()
-        for player in currentMatch['Players']:
-            if trackerMode == False:
-                if(player['Subject'] == client.puuid) or (player['PlayerIdentity']['Incognito'] == False):
-                    continue
-            players.append(player)
-        if not players:
-            buttonStartText.configure(text='No Hidden Names Found', text_color=red_text)
-            return
-    elif sessionState == "PREGAME":
-        buttonStartText.configure(text='Getting Hidden Names', text_color=white_text)
-        currentMatch = client.pregame_fetch_match()
-        for index, player in enumerate(currentMatch['AllyTeam']['Players'], start=1):
-            player['fillerName'] = f"Player{index}"
-            if trackerMode == False:
-                if(player['Subject'] == client.puuid) or (player['PlayerIdentity']['Incognito'] == False):
-                    continue
-            player['TeamID'] = currentMatch["AllyTeam"]["TeamID"]
-            players.append(player)
-        if not players:
-            buttonStartText.configure(text='No Hidden Names Found', text_color=red_text)
-            return
-    else:
-        buttonStartText.configure(text='Start A Game First !!', text_color=red_text)
-        return
-    buttonStartText.configure(text='Found Hidden Names !!', text_color=white_text)
-    newWindow = customtkinter.CTkToplevel(app)
-    newWindow.geometry("400x390")
-    newWindow.title("Fast Pick Agent Names")
-    newWindow.resizable(0, 0)
-    newWindow.after(250, lambda: newWindow.iconbitmap(image))
-    newWindow.grab_set()
-    mainFrame = customtkinter.CTkScrollableFrame(newWindow, 300, 300, 20)
-    button = customtkinter.CTkLabel(mainFrame, text="Hidden Names Click To Copy:")
-    button.pack(pady=5, anchor="nw")
-    if trackerMode == True:
-        button.configure(text="Click To Open Tracker Page:")
-    mainFrame.pack(padx= 20, pady= 10)
-    def kill():
-        newWindow.destroy()
-        newWindow.update()
-    doneButton = customtkinter.CTkButton(newWindow, text="Done", command=kill)
-    doneButton.pack(padx=20,pady=5)
-    for hiddenPlayer in players:
-        ally_team = hiddenPlayer['TeamID']
-        ally_result = "Null"
-        if (ally_team == 'Red'):
-            ally_result = 'Attacker'
-        elif (ally_team == 'Blue'):
-            ally_result = 'Defender'
-        agent_keys = findKeysByValue(agents, hiddenPlayer['CharacterID'])
-        agent = agent_keys[0] if agent_keys else "Undefined"
-        if (agent == "Undefined") and sessionState == "PREGAME":
-            agent = hiddenPlayer['fillerName']
-        playerId = hiddenPlayer['Subject']
-        playerNameData = client.put(
-            endpoint="/name-service/v2/players", 
-            endpoint_type="pd", 
-            json_data=[playerId]
-        )[0]
-        playerName = playerNameData['GameName']
-        playerTag = f"#{playerNameData['TagLine']}"
-        fullName = f"{playerName}{playerTag}"
-        def decideCopy(fullName: str):
-            if trackerMode == True:
-                fullName = fullName.replace("#", "%23")
-                webbrowser.open(f"https://tracker.gg/valorant/profile/riot/{fullName}/overview")
-            else:
-                pyperclip.copy(f"{fullName}")
-        button = customtkinter.CTkButton(mainFrame, text=f"{ally_result} {agent}: {playerName}{playerTag}", corner_radius=30, command=lambda fullName=fullName: decideCopy(fullName))
-        button.pack(pady=5, anchor="nw")
-    return
 def getHiddenNamesWithStatsPro():
     sessionState = getSessionState(client)
     if not sessionState:
@@ -2449,7 +2358,7 @@ def getHiddenNamesWithStatsPro():
         atkplayers = []
     if sessionState == "INGAME":
         disProButtons()
-        buttonStartText.configure(text='Getting Hidden Names and Stats...', text_color=white_text)
+        buttonStartText.configure(text='Getting Stats...', text_color=white_text)
         currentMatch = client.coregame_fetch_match()
         for index, player in enumerate(currentMatch['Players'], start=1):
             playerStats = getPlayerStats(player, player['TeamID'], f"Player{index}")
@@ -2463,7 +2372,7 @@ def getHiddenNamesWithStatsPro():
             return
     elif sessionState == "PREGAME":
         disProButtons()
-        buttonStartText.configure(text='Getting Hidden Names and Stats...', text_color=white_text)
+        buttonStartText.configure(text='Getting Stats...', text_color=white_text)
         currentMatch = client.pregame_fetch_match()
         for index, player in enumerate(currentMatch['AllyTeam']['Players'], start=1):
             playerStats = getPlayerStats(player, currentMatch['AllyTeam']['TeamID'], f"Player{index}")
@@ -2479,7 +2388,7 @@ def getHiddenNamesWithStatsPro():
         buttonStartText.configure(text='Start A Game First !!', text_color=red_text)
         return
     enProButtons()
-    buttonStartText.configure(text='Found Hidden Names and Stats !!', text_color=white_text)
+    buttonStartText.configure(text='Found Stats !!', text_color=white_text)
     valueOfPlayers = [["Side Agent:", "Name:", "Rank(RR):", "Peak Rank", "WinRate%(TG)", "KD%", "HeadShot%"]]
     if defplayers:
         for defplayer in defplayers:
@@ -2630,7 +2539,7 @@ def startButton():
 def getHiddenNamesWithStats():
     print("targeting Thread function names")
     selThread = threading.Thread(target=getHiddenNamesWithStatsPro, daemon=True)
-    print("Starting thread process for getting hidden names")
+    print("Starting thread process for getting stats")
     selThread.start()
 def getLoadouts():
     print("targeting Thread function names")
@@ -2736,7 +2645,6 @@ if allowedUpdates == True:
 buttonStart.configure(state="normal", command= startButton)
 buttonStartDodge.configure(state="normal", command=dodgeMatch)
 buttonStartCheck.configure(state="normal", command=checkSides)
-buttonGetNames.configure(state="normal", command=getHiddenNames)
 buttonGetNamesWithStats.configure(state="normal", command=getHiddenNamesWithStats)
 buttonAgentsMap.configure(command=mapMenu)
 buttonGetLoadouts.configure(state="normal", command=getLoadouts)
