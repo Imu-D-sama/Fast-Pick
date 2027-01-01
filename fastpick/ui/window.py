@@ -269,7 +269,7 @@ class Window(QMainWindow):
 
         def then(loadouts):
             page.show_loadouts(loadouts)
-            finish(f"{len(loadouts)} players")
+            finish(f"{len(loadouts)} player{'s' if len(loadouts) != 1 else ''}")
         self._background(work, then, finish)
 
     # ---- look -----------------------------------------------------------------
@@ -345,6 +345,9 @@ def run(version, config):
     app.setApplicationName(TITLE)
     app.setStyle("Fusion")
     font = app.font()
+    # Player names use many alphabets. Without this, Windows searches all fonts for the first
+    # Japanese name, which froze the window for seconds while the game was loading
+    font.setFamilies([font.family(), "Yu Gothic UI", "Malgun Gothic", "Microsoft YaHei UI", "Segoe UI Symbol", "Segoe UI Emoji"])
     font.setPointSizeF(10)
     app.setFont(font)
     theme.apply(config["Theme"])

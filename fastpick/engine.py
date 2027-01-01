@@ -1,5 +1,6 @@
 """Background thread that follows the game and locks the agent."""
 import logging
+import math
 import random
 import threading
 import time
@@ -7,11 +8,12 @@ import time
 from PyQt6.QtCore import QObject, pyqtSignal
 
 from .players import side_of
-from .riot import PREGAME, NotInPhase, NotRunning, RiotError
+from .riot import INGAME, PREGAME, NotInPhase, NotRunning, RiotError
 
 log = logging.getLogger(__name__)
 
-IDLE, ACTIVE, OFFLINE = 1.5, 0.4, 2.0    # seconds between checks
+IDLE, ACTIVE, OFFLINE = 1.5, 0.2, 2.0    # seconds between checks
+PREPARE = 0.6                           # get everything ready this long before the lock is due
 LOCK_ATTEMPTS = 4
 
 
@@ -31,6 +33,7 @@ class Engine(QObject):
         self._problem = None
         self._match = None          # agent select we're in
         self._seen_at = 0.0
+        self._checked_at = 0.0     # when _match was downloaded
         self._finished = None       # match id that needs nothing more
         self._attempts = 0
         self._thread = threading.Thread(target=self._run, name="engine", daemon=True)
@@ -91,7 +94,8 @@ class Engine(QObject):
                 self.side_changed.emit("")
                 if self.armed:
                     self.status.emit("Waiting for a match...", "info")
-            return ACTIVE if self.armed else IDLE
+            # Agent select never follows a match directly, so there is no hurry while playing
+            return ACTIVE if self.armed and state.loop != INGAME else IDLE
         return self._pregame_tick()
 
     def _pregame_tick(self):
@@ -100,16 +104,20 @@ class Engine(QObject):
                 self._match = self._client.pregame_match()
             except NotInPhase:
                 return ACTIVE       # the presence can be a moment ahead of the server
+            self._checked_at = time.monotonic()
             self._finished, self._attempts = None, 0
             self.side_changed.emit(side_of((self._match.get("AllyTeam") or {}).get("TeamID")))
         if not self.armed or self._finished == self._match["ID"]:
             return IDLE
-        left = self._seen_at + self._config["delay"] - time.monotonic()
-        if left > 0:
-            self.status.emit(f"Match found, picking in {left:.0f} s", "info")
-            return min(left, ACTIVE)
+        left = self._time_left()
+        if left > PREPARE:
+            self.status.emit(f"Match found, picking in {math.ceil(left)} s", "info")
+            return min(left - PREPARE, ACTIVE)
         self._pick()
         return ACTIVE
+
+    def _time_left(self):
+        return self._seen_at + self._config["delay"] - time.monotonic()
 
     def _set_offline(self, problem):
         if problem != self._problem:
@@ -128,15 +136,18 @@ class Engine(QObject):
         self.status.emit(text, level)
 
     def _pick(self):
-        try:
-            match = self._client.pregame_match()
-        except NotInPhase:
-            return
-        if match["ID"] != self._match["ID"]:
-            # Dodged straight into another agent select
-            self._match, self._seen_at, self._attempts = match, time.monotonic(), 0
-            self.side_changed.emit(side_of((match.get("AllyTeam") or {}).get("TeamID")))
-            return
+        match = self._match
+        if time.monotonic() - self._checked_at > PREPARE:
+            try:
+                match = self._client.pregame_match()
+            except NotInPhase:
+                return
+            if match["ID"] != self._match["ID"]:
+                # Dodged straight into another agent select
+                self._match, self._seen_at, self._attempts = match, time.monotonic(), 0
+                self._checked_at = self._seen_at
+                self.side_changed.emit(side_of((match.get("AllyTeam") or {}).get("TeamID")))
+                return
         team = (match.get("AllyTeam") or {}).get("Players") or []
         me = next((p for p in team if p["Subject"] == self._client.puuid), {})
         if me.get("CharacterSelectionState") == "locked":
@@ -146,7 +157,10 @@ class Engine(QObject):
         agent, problem = self._choose(match, taken)
         if not agent:
             return self._finish(problem, "bad")
+        if self._wake.wait(max(0, self._time_left())):
+            return      # stopped, or another agent was chosen
 
+        self._checked_at = 0.0      # look again if this attempt fails
         lock = self._config["instalockMode"] == "Lock"
         self._attempts += 1
         try:
