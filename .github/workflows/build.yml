@@ -43,21 +43,7 @@ jobs:
       - run: pyinstaller --noconfirm --clean Fast-Pick.spec
 
       - name: Check that the exe starts
-        shell: pwsh
-        run: |
-          Start-Process dist/Fast-Pick.exe
-          $titles = @()
-          foreach ($i in 1..60) {
-            Start-Sleep 1
-            $titles = @(Get-Process Fast-Pick -ErrorAction SilentlyContinue | Where-Object MainWindowTitle | ForEach-Object MainWindowTitle)
-            if ($titles.Count) { break }
-          }
-          Write-Host "Window: $titles"
-          Stop-Process -Name Fast-Pick -Force -ErrorAction SilentlyContinue
-          if ($titles -notcontains "Fast Pick") {
-            Write-Host "::error::Fast-Pick.exe did not open its main window"
-            exit 1
-          }
+        run: python .github/check_exe.py
 
       - uses: actions/upload-artifact@v7
         with:
