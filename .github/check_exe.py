@@ -1,8 +1,9 @@
-"""Starts dist/Fast-Pick.exe and checks that its main window opens and stays open."""
+"""Starts dist/Fast-Pick.exe and checks that its main window opens, stays open and closes."""
 import subprocess
 import sys
 import time
 
+import win32con
 import win32gui
 
 TIMEOUT = 60  # seconds to wait for the main window
@@ -40,11 +41,21 @@ def check():
         time.sleep(0.25)
 
 
-subprocess.Popen(["dist/Fast-Pick.exe"])
+def check_close(process):
+    window = win32gui.FindWindow(None, "Fast Pick")
+    win32gui.PostMessage(window, win32con.WM_CLOSE, 0, 0)
+    try:
+        code = process.wait(15)
+    except subprocess.TimeoutExpired:
+        return "the process kept running after its window was closed"
+    return f"it closed with code {code}" if code else None
+
+
+process = subprocess.Popen(["dist/Fast-Pick.exe"])
 try:
-    error = check()
+    error = check() or check_close(process)
 finally:
     subprocess.run(["taskkill", "/F", "/T", "/IM", "Fast-Pick.exe"], capture_output=True)
 if error:
     sys.exit(f"::error::Fast-Pick.exe: {error}")
-print("The main window opened and stayed open")
+print("The main window opened, stayed open and closed cleanly")

@@ -36,7 +36,7 @@ class MemoryHandler(logging.Handler):
         if self.listener:
             try:
                 self.listener(line)
-            except RuntimeError:  # the window is already gone
+            except Exception:  # the window is already gone. Logging must never stop the app
                 self.listener = None
 
 

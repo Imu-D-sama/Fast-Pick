@@ -141,3 +141,29 @@ def test_pictures_are_downloaded_once(app, tmp_path, monkeypatch):
 def test_closing_right_away(win):
     win.close()
     QApplication.processEvents()
+
+
+@pytest.mark.parametrize("crash, code, logged", [(False, 0, "Closed"), (True, 1, "Fast Pick crashed")])
+def test_the_process_always_ends(tmp_path, crash, code, logged):
+    import os
+    import subprocess
+    import sys
+    from pathlib import Path
+    script = f"""
+import sys; sys.argv = ["main.py"]
+from PyQt6.QtCore import QTimer
+from fastpick.ui import window
+show = window.Window.showEvent
+def closing(self, event):
+    show(self, event); QTimer.singleShot(300, self.close)
+window.Window.showEvent = closing
+if {crash}: window.Window.__init__ = lambda *a: 1 / 0
+from fastpick.app import main
+main("3.4")
+"""
+    env = dict(os.environ, APPDATA=str(tmp_path), LOCALAPPDATA=str(tmp_path))
+    process = subprocess.run([sys.executable, "-c", script], env=env, cwd=Path(__file__).parent.parent, timeout=30,
+                             capture_output=True, text=True)
+    text = (tmp_path / "FastPick" / "logs" / "fast-pick.log").read_text(encoding="utf-8")
+    assert process.returncode == code, process.stderr
+    assert logged in text and ("Unhandled" not in text)

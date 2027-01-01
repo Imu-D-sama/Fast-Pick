@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
     QApplication, QButtonGroup, QHBoxLayout, QMainWindow, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
 
+from .. import log as logs
 from .. import updater
 from ..app import TITLE
 from ..engine import Engine
@@ -325,6 +326,7 @@ class Window(QMainWindow):
 
     def closeEvent(self, event):
         self._closing = True
+        logs.memory.listener = None
         self.engine.stop()
         self._jobs.shutdown(wait=False, cancel_futures=True)
         self.ctx.images.close()
@@ -346,7 +348,8 @@ def run(version, config):
     font.setPointSizeF(10)
     app.setFont(font)
     theme.apply(config["Theme"])
-    window = Window(version, config)
-    window.show()
+    # On the app object so it outlives this function. Threads may still hold on to it while closing
+    app.window = Window(version, config)
+    app.window.show()
     QTimer.singleShot(0, lambda: log.info("Window open"))
     return app.exec()

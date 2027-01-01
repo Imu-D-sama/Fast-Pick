@@ -51,9 +51,16 @@ def main(version):
     # Qt reads this once, before the application object exists
     os.environ["QT_SCALE_FACTOR"] = str(min(max(config["Scaling"], 50), 200) / 100)
 
-    from .ui.window import run
-    code = run(version, config)
-    log.info("Closed")
-    logging.shutdown()
-    # Requests still waiting for an answer would otherwise keep the process open
-    os._exit(code)
+    code = 1
+    try:
+        from .ui.window import run
+        code = run(version, config)
+        log.info("Closed")
+    except Exception as e:
+        log.critical("Fast Pick crashed", exc_info=True)
+        if paths.FROZEN:
+            ctypes.windll.user32.MessageBoxW(None, f"{e}\n\nDetails are in {paths.LOG_FILE}", f"{TITLE} crashed", 0x10)
+    finally:
+        logging.shutdown()
+        # Requests still waiting for an answer would otherwise keep the process open
+        os._exit(code)
